@@ -1,30 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Adless TV</string>
-    <string name="subtitle_default">Long-press OK on any app to pin or hide</string>
-    <string name="subtitle_managing">Showing hidden apps — long-press OK to unhide</string>
-    <string name="btn_wallpaper">Wallpaper</string>
     <string name="btn_settings">Settings</string>
-    <string name="btn_show_hidden">Hidden</string>
-    <string name="btn_done_managing">Done</string>
+    <string name="empty_home_hint">No apps on home screen — open Settings to add apps</string>
     <string name="badge_pinned">PINNED</string>
-    <string name="badge_hidden">HIDDEN</string>
     <string name="action_open">Open</string>
-    <string name="action_pin">Pin to Top</string>
+    <string name="action_pin">Pin to Front</string>
     <string name="action_unpin">Unpin</string>
-    <string name="action_hide">Hide App</string>
-    <string name="action_unhide">Unhide App</string>
+    <string name="action_remove_from_home">Remove from Home Screen</string>
     <string name="action_app_info">App Info</string>
     <string name="error_launch">Could not open %1$s</string>
 
-    <string name="wp_dialog_title">Wallpaper &amp; Theme</string>
-    <string name="wp_pick_file">Choose Image from Device</string>
-    <string name="wp_from_url">Set Wallpaper from Image URL</string>
-    <string name="wp_cycle_dim">Cycle Background Dim (Light / Medium / Dark)</string>
-    <string name="wp_preset_midnight">Theme: Midnight</string>
-    <string name="wp_preset_ocean">Theme: Deep Ocean</string>
-    <string name="wp_preset_aurora">Theme: Aurora</string>
-    <string name="wp_preset_oled">Theme: Pure OLED Black</string>
+    <string name="settings_subtitle">Customize your home screen, wallpaper, and device settings</string>
+    <string name="manage_apps_title">Add Apps to Home Screen</string>
+    <string name="manage_apps_row_summary">Choose which TV and sideloaded apps appear in the bottom row</string>
+    <string name="manage_apps_subtitle">Press OK on any app to add or remove it from your home screen</string>
+    <string name="apps_count_badge">%1$d active</string>
+    <string name="status_added">ON HOME</string>
+    <string name="status_off">OFF</string>
+
+    <string name="wp_pick_file">Wallpaper: Choose Image from Device</string>
+    <string name="wp_pick_file_summary">Pick a photo stored on your Chromecast or USB drive</string>
+    <string name="wp_from_url">Wallpaper: Set from Image URL</string>
+    <string name="wp_from_url_summary">Download and apply any image link from the web</string>
+    <string name="wp_cycle_dim_title">Wallpaper: Background Dim</string>
+    <string name="wp_cycle_dim_summary">Adjust dark overlay so text stays readable</string>
+    <string name="wp_theme_title">Wallpaper: Built-in Theme</string>
+    <string name="wp_theme_summary">Switch between minimalist dark gradient backgrounds</string>
+    <string name="system_settings_title">Android TV System Settings</string>
+    <string name="system_settings_summary">Wi-Fi, Bluetooth, Display &amp; Sound, Remotes, and System</string>
+
+    <string name="dim_light">Light</string>
+    <string name="dim_medium">Medium</string>
+    <string name="dim_dark">Dark</string>
+    <string name="theme_custom">Custom Image</string>
+    <string name="theme_midnight">Midnight</string>
+    <string name="theme_ocean">Deep Ocean</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_oled">Pure OLED Black</string>
+
     <string name="wp_url_hint">https://example.com/wallpaper.jpg</string>
     <string name="wp_download_apply">Apply</string>
     <string name="wp_downloading">Downloading wallpaper…</string>
