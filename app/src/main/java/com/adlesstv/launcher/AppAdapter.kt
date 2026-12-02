@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * RecyclerView adapter displaying tvOS-style 16:9 rounded app tiles with smooth focus scaling.
+ * RecyclerView adapter displaying tvOS-style 16:9 rounded app tiles in the bottom dock row.
  */
 class AppAdapter(
     private val onAppClick: (AppInfo) -> Unit,
@@ -59,19 +59,13 @@ class AppAdapter(
                 bannerImage.visibility = View.GONE
             }
 
-            badgeText.visibility = when {
-                app.isHidden -> {
-                    badgeText.text = itemView.context.getString(R.string.badge_hidden)
-                    View.VISIBLE
-                }
-                app.isPinned -> {
-                    badgeText.text = itemView.context.getString(R.string.badge_pinned)
-                    View.VISIBLE
-                }
-                else -> View.GONE
+            badgeText.visibility = if (app.isPinned) {
+                badgeText.text = itemView.context.getString(R.string.badge_pinned)
+                View.VISIBLE
+            } else {
+                View.GONE
             }
 
-            itemView.alpha = if (app.isHidden) 0.45f else 1.0f
             updateFocusVisuals(itemView.hasFocus(), animate = false)
 
             itemView.setOnClickListener { onAppClick(app) }
