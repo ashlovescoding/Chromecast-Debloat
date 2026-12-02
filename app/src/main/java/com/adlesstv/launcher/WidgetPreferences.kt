@@ -26,31 +26,31 @@ class WidgetPreferences(private val context: Context) {
         prefs.getString(KEY_CLOCK_STYLE, CLOCK_MINIMAL) ?: CLOCK_MINIMAL
 
     fun setClockStyle(style: String) {
-        prefs.edit().putString(KEY_CLOCK_STYLE, style).apply()
+        prefs.edit().putString(KEY_CLOCK_STYLE, style).commit()
         SettingsBackup.save(context)
     }
 
     fun isShowDate(): Boolean = prefs.getBoolean(KEY_SHOW_DATE, true)
     fun setShowDate(show: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_DATE, show).apply()
+        prefs.edit().putBoolean(KEY_SHOW_DATE, show).commit()
         SettingsBackup.save(context)
     }
 
     fun isShowMedia(): Boolean = prefs.getBoolean(KEY_SHOW_MEDIA, true)
     fun setShowMedia(show: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_MEDIA, show).apply()
+        prefs.edit().putBoolean(KEY_SHOW_MEDIA, show).commit()
         SettingsBackup.save(context)
     }
 
     fun isShowStorage(): Boolean = prefs.getBoolean(KEY_SHOW_STORAGE, false)
     fun setShowStorage(show: Boolean) {
-        prefs.edit().putBoolean(KEY_SHOW_STORAGE, show).apply()
+        prefs.edit().putBoolean(KEY_SHOW_STORAGE, show).commit()
         SettingsBackup.save(context)
     }
 
     fun getCustomNote(): String = prefs.getString(KEY_CUSTOM_NOTE, "") ?: ""
     fun setCustomNote(note: String) {
-        prefs.edit().putString(KEY_CUSTOM_NOTE, note.trim()).apply()
+        prefs.edit().putString(KEY_CUSTOM_NOTE, note.trim()).commit()
         SettingsBackup.save(context)
     }
 }
