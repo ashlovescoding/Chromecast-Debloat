@@ -15,22 +15,37 @@ class AppRepository(private val context: Context) {
 
     companion object {
         private const val KEY_PINNED = "pinned_packages"
+        private const val KEY_PINNED_CSV = "pinned_packages_csv"
         private const val KEY_HOME_APPS = "home_packages"
+        private const val KEY_HOME_APPS_CSV = "home_packages_csv"
         private const val KEY_HOME_INIT = "home_initialized"
     }
 
-    fun getPinnedPackages(): Set<String> =
-        prefs.getStringSet(KEY_PINNED, emptySet())?.toSet() ?: emptySet()
+    fun getPinnedPackages(): Set<String> {
+        val csv = prefs.getString(KEY_PINNED_CSV, null)
+        if (csv != null) {
+            return csv.split(",").filter { it.isNotBlank() }.toSet()
+        }
+        return prefs.getStringSet(KEY_PINNED, emptySet())?.toSet() ?: emptySet()
+    }
 
-    fun getHomePackages(): Set<String> =
-        prefs.getStringSet(KEY_HOME_APPS, emptySet())?.toSet() ?: emptySet()
+    fun getHomePackages(): Set<String> {
+        val csv = prefs.getString(KEY_HOME_APPS_CSV, null)
+        if (csv != null) {
+            return csv.split(",").filter { it.isNotBlank() }.toSet()
+        }
+        return prefs.getStringSet(KEY_HOME_APPS, emptySet())?.toSet() ?: emptySet()
+    }
 
     fun togglePinned(packageName: String) {
         val current = getPinnedPackages().toMutableSet()
         if (!current.add(packageName)) {
             current.remove(packageName)
         }
-        prefs.edit().putStringSet(KEY_PINNED, current).apply()
+        prefs.edit()
+            .putString(KEY_PINNED_CSV, current.joinToString(","))
+            .putStringSet(KEY_PINNED, current)
+            .commit()
         SettingsBackup.save(context)
     }
 
@@ -40,7 +55,11 @@ class AppRepository(private val context: Context) {
         if (!added) {
             current.remove(packageName)
         }
-        prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
+        prefs.edit()
+            .putString(KEY_HOME_APPS_CSV, current.joinToString(","))
+            .putStringSet(KEY_HOME_APPS, current)
+            .putBoolean(KEY_HOME_INIT, true)
+            .commit()
         SettingsBackup.save(context)
         return added
     }
@@ -48,7 +67,11 @@ class AppRepository(private val context: Context) {
     fun setOnHome(packageName: String, onHome: Boolean) {
         val current = getHomePackages().toMutableSet()
         if (onHome) current.add(packageName) else current.remove(packageName)
-        prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
+        prefs.edit()
+            .putString(KEY_HOME_APPS_CSV, current.joinToString(","))
+            .putStringSet(KEY_HOME_APPS, current)
+            .putBoolean(KEY_HOME_INIT, true)
+            .commit()
         SettingsBackup.save(context)
     }
 
@@ -118,9 +141,10 @@ class AppRepository(private val context: Context) {
         if (prefs.getBoolean(KEY_HOME_INIT, false)) return
 
         prefs.edit()
+            .putString(KEY_HOME_APPS_CSV, "")
             .putStringSet(KEY_HOME_APPS, emptySet())
             .putBoolean(KEY_HOME_INIT, true)
-            .apply()
+            .commit()
     }
 
     private fun queryActivities(pm: PackageManager, intent: Intent): List<ResolveInfo> {
