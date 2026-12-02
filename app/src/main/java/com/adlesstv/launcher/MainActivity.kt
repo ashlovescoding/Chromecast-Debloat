@@ -171,7 +171,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }
         setupIconButton(settingsButton) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+        settingsButton.setOnLongClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+            true
         }
 
         setupMediaControls()
@@ -192,6 +196,7 @@ class MainActivity : AppCompatActivity() {
         refreshApps()
         registerPackageReceiver()
         initMediaSessionListener()
+        showFirstLaunchGuideIfNeeded()
     }
 
     override fun onResume() {
@@ -220,6 +225,18 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun showFirstLaunchGuideIfNeeded() {
+        val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("first_run_guide_shown", false)) return
+
+        prefs.edit().putBoolean("first_run_guide_shown", true).apply()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.guide_title)
+            .setMessage(R.string.guide_message)
+            .setPositiveButton(R.string.guide_got_it, null)
+            .show()
     }
 
     private fun setupIconButton(button: ImageButton, onClick: () -> Unit) {
