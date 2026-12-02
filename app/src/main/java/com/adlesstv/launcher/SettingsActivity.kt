@@ -131,7 +131,15 @@ class SettingsActivity : AppCompatActivity() {
                 trailing = mediaStatus
             ) {
                 if (!hasNotificationAccess()) {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    try {
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, R.string.media_access_hint, Toast.LENGTH_LONG).show()
+                        try {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        } catch (_: Exception) {
+                        }
+                    }
                 } else {
                     widgetPrefs.setShowMedia(!widgetPrefs.isShowMedia())
                     refreshItems()
