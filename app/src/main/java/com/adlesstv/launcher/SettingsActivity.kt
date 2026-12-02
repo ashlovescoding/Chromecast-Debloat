@@ -35,10 +35,22 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
-    private val pickWallpaperLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
+    private val requestStoragePermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            openDeviceImagePicker()
+        } else {
+            Toast.makeText(this, R.string.storage_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openDeviceImagePicker() {
+        if (!DeviceImagePicker.hasPermission(this)) {
+            requestStoragePermission.launch(DeviceImagePicker.requiredPermission())
+            return
+        }
+        DeviceImagePicker.show(this) { uri ->
             ioExecutor.execute {
                 val ok = wallpaperManager.saveFromUri(uri)
                 runOnUiThread {
@@ -88,6 +100,12 @@ class SettingsActivity : AppCompatActivity() {
             WallpaperManager.PRESET_OCEAN -> getString(R.string.theme_ocean)
             WallpaperManager.PRESET_AURORA -> getString(R.string.theme_aurora)
             WallpaperManager.PRESET_OLED -> getString(R.string.theme_oled)
+            WallpaperManager.PRESET_SUNSET -> getString(R.string.theme_sunset)
+            WallpaperManager.PRESET_VIOLET -> getString(R.string.theme_violet)
+            WallpaperManager.PRESET_FOREST -> getString(R.string.theme_forest)
+            WallpaperManager.PRESET_CYBER -> getString(R.string.theme_cyber)
+            WallpaperManager.PRESET_MOCHA -> getString(R.string.theme_mocha)
+            WallpaperManager.PRESET_ARCTIC -> getString(R.string.theme_arctic)
             else -> getString(R.string.theme_midnight)
         }
         val clockLabel = when (widgetPrefs.getClockStyle()) {
@@ -165,7 +183,7 @@ class SettingsActivity : AppCompatActivity() {
                 summary = getString(R.string.wp_pick_file_summary),
                 trailing = activeTheme
             ) {
-                pickWallpaperLauncher.launch(arrayOf("image/*"))
+                openDeviceImagePicker()
             },
             SettingItem(
                 title = getString(R.string.wp_from_url),
@@ -259,13 +277,25 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.theme_midnight),
             getString(R.string.theme_ocean),
             getString(R.string.theme_aurora),
-            getString(R.string.theme_oled)
+            getString(R.string.theme_oled),
+            getString(R.string.theme_sunset),
+            getString(R.string.theme_violet),
+            getString(R.string.theme_forest),
+            getString(R.string.theme_cyber),
+            getString(R.string.theme_mocha),
+            getString(R.string.theme_arctic)
         )
         val presets = arrayOf(
             WallpaperManager.PRESET_MIDNIGHT,
             WallpaperManager.PRESET_OCEAN,
             WallpaperManager.PRESET_AURORA,
-            WallpaperManager.PRESET_OLED
+            WallpaperManager.PRESET_OLED,
+            WallpaperManager.PRESET_SUNSET,
+            WallpaperManager.PRESET_VIOLET,
+            WallpaperManager.PRESET_FOREST,
+            WallpaperManager.PRESET_CYBER,
+            WallpaperManager.PRESET_MOCHA,
+            WallpaperManager.PRESET_ARCTIC
         )
 
         AlertDialog.Builder(this)
