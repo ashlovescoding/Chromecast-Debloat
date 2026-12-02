@@ -7,7 +7,7 @@ import android.content.pm.ResolveInfo
 import android.os.Build
 
 /**
- * Loads installed TV and sideloaded apps and persists pinned/hidden preferences.
+ * Loads installed TV/sideloaded apps and persists which apps appear on the home row.
  */
 class AppRepository(private val context: Context) {
 
@@ -15,14 +15,15 @@ class AppRepository(private val context: Context) {
 
     companion object {
         private const val KEY_PINNED = "pinned_packages"
-        private const val KEY_HIDDEN = "hidden_packages"
+        private const val KEY_HOME_APPS = "home_packages"
+        private const val KEY_HOME_INIT = "home_initialized"
     }
 
     fun getPinnedPackages(): Set<String> =
         prefs.getStringSet(KEY_PINNED, emptySet())?.toSet() ?: emptySet()
 
-    fun getHiddenPackages(): Set<String> =
-        prefs.getStringSet(KEY_HIDDEN, emptySet())?.toSet() ?: emptySet()
+    fun getHomePackages(): Set<String> =
+        prefs.getStringSet(KEY_HOME_APPS, emptySet())?.toSet() ?: emptySet()
 
     fun togglePinned(packageName: String) {
         val current = getPinnedPackages().toMutableSet()
@@ -32,22 +33,39 @@ class AppRepository(private val context: Context) {
         prefs.edit().putStringSet(KEY_PINNED, current).apply()
     }
 
-    fun toggleHidden(packageName: String) {
-        val current = getHiddenPackages().toMutableSet()
-        if (!current.add(packageName)) {
+    fun toggleOnHome(packageName: String): Boolean {
+        val current = getHomePackages().toMutableSet()
+        val added = current.add(packageName)
+        if (!added) {
             current.remove(packageName)
         }
-        prefs.edit().putStringSet(KEY_HIDDEN, current).apply()
+        prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
+        return added
+    }
+
+    fun setOnHome(packageName: String, onHome: Boolean) {
+        val current = getHomePackages().toMutableSet()
+        if (onHome) current.add(packageName) else current.remove(packageName)
+        prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
     }
 
     /**
-     * Queries both Leanback (TV) and standard launcher activities, deduplicated by package name.
+     * Loads only the apps selected for the home screen bottom row.
      */
-    fun loadApps(includeHidden: Boolean = false): List<AppInfo> {
+    fun loadHomeApps(): List<AppInfo> {
+        ensureDefaultsInitialized()
+        return loadAllApps().filter { it.isOnHome }
+    }
+
+    /**
+     * Loads all TV and sideloaded apps, sorted with home-screen apps and pinned apps first.
+     */
+    fun loadAllApps(): List<AppInfo> {
+        ensureDefaultsInitialized()
         val pm = context.packageManager
         val selfPackage = context.packageName
         val pinned = getPinnedPackages()
-        val hidden = getHiddenPackages()
+        val home = getHomePackages()
 
         val seenPackages = HashSet<String>()
         val result = ArrayList<AppInfo>()
@@ -63,9 +81,6 @@ class AppRepository(private val context: Context) {
             for (info in resolved) {
                 val pkg = info.activityInfo.packageName
                 if (pkg == selfPackage || !seenPackages.add(pkg)) continue
-
-                val isHidden = pkg in hidden
-                if (isHidden && !includeHidden) continue
 
                 val launchIntent = pm.getLeanbackLaunchIntentForPackage(pkg)
                     ?: pm.getLaunchIntentForPackage(pkg)
@@ -84,7 +99,7 @@ class AppRepository(private val context: Context) {
                         icon = icon,
                         launchIntent = launchIntent,
                         isPinned = pkg in pinned,
-                        isHidden = isHidden
+                        isOnHome = pkg in home
                     )
                 )
             }
@@ -92,9 +107,25 @@ class AppRepository(private val context: Context) {
 
         return result.sortedWith(
             compareByDescending<AppInfo> { it.isPinned }
-                .thenBy { it.isHidden }
                 .thenBy { it.label.lowercase() }
         )
+    }
+
+    private fun ensureDefaultsInitialized() {
+        if (prefs.getBoolean(KEY_HOME_INIT, false)) return
+
+        val pm = context.packageManager
+        val selfPackage = context.packageName
+        val tvIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        val defaults = queryActivities(pm, tvIntent)
+            .map { it.activityInfo.packageName }
+            .filter { it != selfPackage }
+            .toSet()
+
+        prefs.edit()
+            .putStringSet(KEY_HOME_APPS, defaults)
+            .putBoolean(KEY_HOME_INIT, true)
+            .apply()
     }
 
     private fun queryActivities(pm: PackageManager, intent: Intent): List<ResolveInfo> {
