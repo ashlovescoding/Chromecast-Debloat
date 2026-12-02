@@ -243,6 +243,17 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
         if (prefs.getBoolean("first_run_guide_shown", false)) return
 
+        val isUpgrade = try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            info.lastUpdateTime > info.firstInstallTime
+        } catch (_: Exception) {
+            false
+        }
+        if (isUpgrade || prefs.contains("home_initialized")) {
+            prefs.edit().putBoolean("first_run_guide_shown", true).apply()
+            return
+        }
+
         prefs.edit().putBoolean("first_run_guide_shown", true).apply()
         AlertDialog.Builder(this)
             .setTitle(R.string.guide_title)
