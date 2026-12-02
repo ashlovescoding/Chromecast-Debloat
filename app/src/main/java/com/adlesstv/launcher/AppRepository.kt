@@ -31,6 +31,7 @@ class AppRepository(private val context: Context) {
             current.remove(packageName)
         }
         prefs.edit().putStringSet(KEY_PINNED, current).apply()
+        SettingsBackup.save(context)
     }
 
     fun toggleOnHome(packageName: String): Boolean {
@@ -40,6 +41,7 @@ class AppRepository(private val context: Context) {
             current.remove(packageName)
         }
         prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
+        SettingsBackup.save(context)
         return added
     }
 
@@ -47,6 +49,7 @@ class AppRepository(private val context: Context) {
         val current = getHomePackages().toMutableSet()
         if (onHome) current.add(packageName) else current.remove(packageName)
         prefs.edit().putStringSet(KEY_HOME_APPS, current).apply()
+        SettingsBackup.save(context)
     }
 
     /**
