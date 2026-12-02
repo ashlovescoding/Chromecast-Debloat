@@ -13,5 +13,5 @@ data class AppInfo(
     val icon: Drawable,
     val launchIntent: Intent,
     val isPinned: Boolean = false,
-    val isHidden: Boolean = false
+    val isOnHome: Boolean = false
 )
