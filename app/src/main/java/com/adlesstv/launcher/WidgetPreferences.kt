@@ -5,7 +5,7 @@ import android.content.Context
 /**
  * Stores clock style and home screen widget preferences.
  */
-class WidgetPreferences(context: Context) {
+class WidgetPreferences(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
 
@@ -27,17 +27,30 @@ class WidgetPreferences(context: Context) {
 
     fun setClockStyle(style: String) {
         prefs.edit().putString(KEY_CLOCK_STYLE, style).apply()
+        SettingsBackup.save(context)
     }
 
     fun isShowDate(): Boolean = prefs.getBoolean(KEY_SHOW_DATE, true)
-    fun setShowDate(show: Boolean) = prefs.edit().putBoolean(KEY_SHOW_DATE, show).apply()
+    fun setShowDate(show: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_DATE, show).apply()
+        SettingsBackup.save(context)
+    }
 
     fun isShowMedia(): Boolean = prefs.getBoolean(KEY_SHOW_MEDIA, true)
-    fun setShowMedia(show: Boolean) = prefs.edit().putBoolean(KEY_SHOW_MEDIA, show).apply()
+    fun setShowMedia(show: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_MEDIA, show).apply()
+        SettingsBackup.save(context)
+    }
 
     fun isShowStorage(): Boolean = prefs.getBoolean(KEY_SHOW_STORAGE, false)
-    fun setShowStorage(show: Boolean) = prefs.edit().putBoolean(KEY_SHOW_STORAGE, show).apply()
+    fun setShowStorage(show: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_STORAGE, show).apply()
+        SettingsBackup.save(context)
+    }
 
     fun getCustomNote(): String = prefs.getString(KEY_CUSTOM_NOTE, "") ?: ""
-    fun setCustomNote(note: String) = prefs.edit().putString(KEY_CUSTOM_NOTE, note.trim()).apply()
+    fun setCustomNote(note: String) {
+        prefs.edit().putString(KEY_CUSTOM_NOTE, note.trim()).apply()
+        SettingsBackup.save(context)
+    }
 }
