@@ -74,7 +74,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
+                <FrameLayout
                     android:id="@+id/btnAccount"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
@@ -83,10 +83,25 @@
                     android:clickable="true"
                     android:contentDescription="@string/cd_account"
                     android:focusable="true"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="16sp" />
+                    android:padding="2dp">
+
+                    <ImageView
+                        android:id="@+id/ivAccountAvatar"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvAccountInitial"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="16sp" />
+                </FrameLayout>
 
                 <ImageButton
                     android:id="@+id/btnWifi"
