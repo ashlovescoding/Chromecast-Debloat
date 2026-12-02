@@ -88,10 +88,22 @@ class MainActivity : AppCompatActivity() {
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
-    private val pickAvatarLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
+    private val requestAvatarStoragePermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            openDeviceAvatarPicker()
+        } else {
+            Toast.makeText(this, R.string.storage_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openDeviceAvatarPicker() {
+        if (!DeviceImagePicker.hasPermission(this)) {
+            requestAvatarStoragePermission.launch(DeviceImagePicker.requiredPermission())
+            return
+        }
+        DeviceImagePicker.show(this) { uri ->
             ioExecutor.execute {
                 val bytes = try {
                     contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -128,6 +140,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SettingsBackup.restoreIfNeeded(this)
         setContentView(R.layout.activity_main)
 
         repository = AppRepository(this)
@@ -517,7 +530,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.account_dialog_title)
             .setItems(items.toTypedArray()) { _, which ->
                 when (which) {
-                    setFileIdx -> pickAvatarLauncher.launch(arrayOf("image/*"))
+                    setFileIdx -> openDeviceAvatarPicker()
                     setUrlIdx -> showAvatarUrlDialog()
                     manageIdx -> safeStartActivity(
                         Intent(Settings.ACTION_SYNC_SETTINGS),
@@ -603,6 +616,12 @@ class MainActivity : AppCompatActivity() {
             WallpaperManager.PRESET_OCEAN -> intArrayOf(0xFF0A192F.toInt(), 0xFF112240.toInt(), 0xFF1D3557.toInt())
             WallpaperManager.PRESET_AURORA -> intArrayOf(0xFF0F172A.toInt(), 0xFF1E1B4B.toInt(), 0xFF064E3B.toInt())
             WallpaperManager.PRESET_OLED -> intArrayOf(Color.BLACK, Color.BLACK)
+            WallpaperManager.PRESET_SUNSET -> intArrayOf(0xFF2B0B1E.toInt(), 0xFF6B1D2F.toInt(), 0xFF9A3412.toInt())
+            WallpaperManager.PRESET_VIOLET -> intArrayOf(0xFF13092B.toInt(), 0xFF2E1065.toInt(), 0xFF4C1D95.toInt())
+            WallpaperManager.PRESET_FOREST -> intArrayOf(0xFF071A12.toInt(), 0xFF0F3524.toInt(), 0xFF14532D.toInt())
+            WallpaperManager.PRESET_CYBER -> intArrayOf(0xFF090D16.toInt(), 0xFF1E1B4B.toInt(), 0xFF0F766E.toInt())
+            WallpaperManager.PRESET_MOCHA -> intArrayOf(0xFF1A120B.toInt(), 0xFF3C2A21.toInt(), 0xFF5C4033.toInt())
+            WallpaperManager.PRESET_ARCTIC -> intArrayOf(0xFF0F172A.toInt(), 0xFF1E293B.toInt(), 0xFF334155.toInt())
             else -> intArrayOf(0xFF0B0F17.toInt(), 0xFF151C28.toInt(), 0xFF1F2937.toInt())
         }
 
