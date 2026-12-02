@@ -1,5 +1,6 @@
 package com.adlesstv.launcher
 
+import android.accounts.AccountManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -48,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var deviceNameText: TextView
     private lateinit var widgetsLineText: TextView
     private lateinit var emptyHintText: TextView
+    private lateinit var accountButton: TextView
     private lateinit var clockView: TextClock
     private lateinit var wifiButton: ImageButton
     private lateinit var bluetoothButton: ImageButton
@@ -95,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         deviceNameText = findViewById(R.id.tvDeviceName)
         widgetsLineText = findViewById(R.id.tvWidgetsLine)
         emptyHintText = findViewById(R.id.tvEmptyHint)
+        accountButton = findViewById(R.id.btnAccount)
         clockView = findViewById(R.id.tvClock)
         wifiButton = findViewById(R.id.btnWifi)
         bluetoothButton = findViewById(R.id.btnBluetooth)
@@ -110,6 +113,13 @@ class MainActivity : AppCompatActivity() {
         mediaPrevButton = findViewById(R.id.btnMediaPrev)
         mediaPlayPauseButton = findViewById(R.id.btnMediaPlayPause)
         mediaNextButton = findViewById(R.id.btnMediaNext)
+
+        accountButton.setOnFocusChangeListener { _, hasFocus ->
+            accountButton.setTextColor(if (hasFocus) 0xFF0D1117.toInt() else Color.WHITE)
+        }
+        accountButton.setOnClickListener {
+            showAccountSwitcherDialog()
+        }
 
         setupIconButton(wifiButton) {
             startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
@@ -133,6 +143,7 @@ class MainActivity : AppCompatActivity() {
         recyclerView.setHasFixedSize(true)
 
         updateDeviceName()
+        updateAccountButton()
         applyWallpaper()
         applyClockAndWidgets()
         refreshApps()
@@ -143,6 +154,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateDeviceName()
+        updateAccountButton()
         applyWallpaper()
         applyClockAndWidgets()
         refreshApps()
@@ -331,6 +343,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun getGoogleAccounts(): List<String> {
+        return try {
+            AccountManager.get(this)
+                .getAccountsByType("com.google")
+                .map { it.name }
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+    }
+
+    private fun updateAccountButton() {
+        val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
+        val accounts = getGoogleAccounts()
+        val saved = prefs.getString("active_google_account", null)
+        val active = if (saved != null && saved in accounts) saved else accounts.firstOrNull()
+        val initial = active?.firstOrNull()?.uppercaseChar()?.toString() ?: "G"
+        accountButton.text = initial
+    }
+
+    private fun showAccountSwitcherDialog() {
+        val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
+        val accounts = getGoogleAccounts()
+        val options = if (accounts.isEmpty()) {
+            arrayOf(getString(R.string.account_none), getString(R.string.account_manage))
+        } else {
+            (accounts + getString(R.string.account_manage)).toTypedArray()
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.account_dialog_title)
+            .setItems(options) { _, which ->
+                if (which == options.lastIndex) {
+                    startActivity(Intent(Settings.ACTION_SYNC_SETTINGS))
+                } else if (accounts.isNotEmpty()) {
+                    prefs.edit().putString("active_google_account", accounts[which]).apply()
+                    updateAccountButton()
+                }
+            }
+            .show()
+    }
+
     private fun updateDeviceName() {
         val name = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
             ?.takeIf { it.isNotBlank() }
@@ -378,8 +431,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchApp(app: AppInfo) {
         try {
-            app.launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(app.launchIntent)
+            val intent = Intent(app.launchIntent).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            }
+            startActivity(intent)
         } catch (e: Exception) {
             Toast.makeText(this, getString(R.string.error_launch, app.label), Toast.LENGTH_SHORT).show()
         }
