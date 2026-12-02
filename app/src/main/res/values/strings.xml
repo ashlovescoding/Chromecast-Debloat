@@ -13,7 +13,10 @@
     <string name="cd_media_prev">Previous Track</string>
     <string name="cd_media_play_pause">Play or Pause</string>
     <string name="cd_media_next">Next Track</string>
-    <string name="empty_home_hint">No apps on home screen — open Settings to add apps</string>
+    <string name="empty_home_hint">No apps on home screen — long-press the Settings gear to add apps</string>
+    <string name="guide_title">Welcome to Chromecast Debloat</string>
+    <string name="guide_message">• Short-press the Settings gear → Chromecast System Settings\n• Long-press the Settings gear → Chromecast Debloat Settings (Add Apps, Wallpaper, Clock &amp; Widgets)\n• Long-press OK on any app → Move to Front, Remove, or App Info\n• Tap the Account circle → Switch Google accounts or set a profile picture</string>
+    <string name="guide_got_it">Got it</string>
     <string name="action_open">Open</string>
     <string name="action_pin">Move to Front</string>
     <string name="action_unpin">Reset Order</string>
