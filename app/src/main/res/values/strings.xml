@@ -25,6 +25,7 @@
     <string name="action_clear">Clear</string>
     <string name="error_launch">Could not open %1$s</string>
     <string name="error_open_settings">Could not open settings</string>
+    <string name="media_access_hint">Open Apps → Special app access → Notification access</string>
 
     <string name="settings_subtitle">Customize your home screen, widgets, wallpaper, and device settings</string>
     <string name="manage_apps_title">Add Apps to Home Screen</string>
