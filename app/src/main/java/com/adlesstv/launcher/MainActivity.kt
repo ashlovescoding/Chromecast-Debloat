@@ -496,22 +496,13 @@ class MainActivity : AppCompatActivity() {
         mediaArtImage.clipToOutline = true
 
         val trackKey = "${controller.packageName}|$title|$artist"
-        val art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
         val trackChanged = trackKey != lastMediaTrackKey
 
         if (trackChanged) {
             lastMediaTrackKey = trackKey
-            lastMediaHasArt = false
             mediaTitleText.text = title
             mediaArtistText.text = artist
             mediaArtistText.visibility = if (artist.isBlank()) View.GONE else View.VISIBLE
-        }
-
-        if (art != null && (!lastMediaHasArt || trackChanged)) {
-            mediaArtImage.setImageBitmap(art)
-            lastMediaHasArt = true
-        } else if (art == null && trackChanged && !lastMediaHasArt) {
             try {
                 mediaArtImage.setImageDrawable(packageManager.getApplicationIcon(controller.packageName))
             } catch (_: Exception) {
