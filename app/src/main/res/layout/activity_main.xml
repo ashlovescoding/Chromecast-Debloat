@@ -179,6 +179,7 @@
                 android:layout_width="42dp"
                 android:layout_height="42dp"
                 android:layout_marginEnd="12dp"
+                android:background="@drawable/bg_media_art"
                 android:contentDescription="@null"
                 android:scaleType="centerCrop" />
 
