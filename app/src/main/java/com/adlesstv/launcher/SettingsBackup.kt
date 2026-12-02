@@ -43,6 +43,13 @@ object SettingsBackup {
             }
             val payload = json.toString()
 
+            val file = legacyBackupFile()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) {
+                file.parentFile?.mkdirs()
+                file.writeText(payload)
+                return
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
                 val existingUri = findMediaStoreUri(context)
@@ -105,6 +112,10 @@ object SettingsBackup {
     }
 
     private fun readBackupText(context: Context): String? {
+        val file = legacyBackupFile()
+        if (file.exists() && file.canRead()) {
+            return file.readText()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             findMediaStoreUri(context)?.let { uri ->
                 context.contentResolver.openInputStream(uri)?.use { input ->
@@ -112,8 +123,7 @@ object SettingsBackup {
                 }
             }
         }
-        val file = legacyBackupFile()
-        return if (file.exists()) file.readText() else null
+        return null
     }
 
     private fun findMediaStoreUri(context: Context) =
