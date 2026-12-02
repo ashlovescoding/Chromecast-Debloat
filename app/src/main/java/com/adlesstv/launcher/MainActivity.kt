@@ -1,40 +1,81 @@
 package com.adlesstv.launcher
 
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Ad-free tvOS-inspired Android TV / Google TV home launcher with a bottom app dock.
+ * Ad-free tvOS-inspired Android TV / Google TV home launcher with bottom dock, widgets, and Now Playing bar.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var repository: AppRepository
     private lateinit var wallpaperManager: WallpaperManager
+    private lateinit var widgetPrefs: WidgetPreferences
     private lateinit var adapter: AppAdapter
     private lateinit var recyclerView: RecyclerView
     private lateinit var deviceNameText: TextView
+    private lateinit var widgetsLineText: TextView
     private lateinit var emptyHintText: TextView
+    private lateinit var clockView: TextClock
+    private lateinit var wifiButton: ImageButton
+    private lateinit var bluetoothButton: ImageButton
     private lateinit var settingsButton: ImageButton
     private lateinit var wallpaperImage: ImageView
     private lateinit var wallpaperScrim: View
+
+    private lateinit var mediaBar: LinearLayout
+    private lateinit var mediaArtImage: ImageView
+    private lateinit var mediaInfoArea: View
+    private lateinit var mediaTitleText: TextView
+    private lateinit var mediaArtistText: TextView
+    private lateinit var mediaPrevButton: ImageButton
+    private lateinit var mediaPlayPauseButton: ImageButton
+    private lateinit var mediaNextButton: ImageButton
+
+    private var mediaSessionManager: MediaSessionManager? = null
+    private var activeController: MediaController? = null
+
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
+        updateActiveMediaController(controllers)
+    }
+
+    private val controllerCallback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) = renderMediaBar()
+        override fun onPlaybackStateChanged(state: PlaybackState?) = renderMediaBar()
+        override fun onSessionDestroyed() = refreshMediaSessions()
+    }
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -48,20 +89,39 @@ class MainActivity : AppCompatActivity() {
 
         repository = AppRepository(this)
         wallpaperManager = WallpaperManager(this)
+        widgetPrefs = WidgetPreferences(this)
 
         recyclerView = findViewById(R.id.rvApps)
         deviceNameText = findViewById(R.id.tvDeviceName)
+        widgetsLineText = findViewById(R.id.tvWidgetsLine)
         emptyHintText = findViewById(R.id.tvEmptyHint)
+        clockView = findViewById(R.id.tvClock)
+        wifiButton = findViewById(R.id.btnWifi)
+        bluetoothButton = findViewById(R.id.btnBluetooth)
         settingsButton = findViewById(R.id.btnSettings)
         wallpaperImage = findViewById(R.id.ivWallpaper)
         wallpaperScrim = findViewById(R.id.vWallpaperScrim)
 
-        settingsButton.setOnFocusChangeListener { _, hasFocus ->
-            settingsButton.setColorFilter(if (hasFocus) 0xFF0D1117.toInt() else Color.WHITE)
+        mediaBar = findViewById(R.id.mediaBar)
+        mediaArtImage = findViewById(R.id.ivMediaArt)
+        mediaInfoArea = findViewById(R.id.mediaInfoArea)
+        mediaTitleText = findViewById(R.id.tvMediaTitle)
+        mediaArtistText = findViewById(R.id.tvMediaArtist)
+        mediaPrevButton = findViewById(R.id.btnMediaPrev)
+        mediaPlayPauseButton = findViewById(R.id.btnMediaPlayPause)
+        mediaNextButton = findViewById(R.id.btnMediaNext)
+
+        setupIconButton(wifiButton) {
+            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
         }
-        settingsButton.setOnClickListener {
+        setupIconButton(bluetoothButton) {
+            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+        setupIconButton(settingsButton) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+
+        setupMediaControls()
 
         adapter = AppAdapter(
             onAppClick = { app -> launchApp(app) },
@@ -74,20 +134,29 @@ class MainActivity : AppCompatActivity() {
 
         updateDeviceName()
         applyWallpaper()
+        applyClockAndWidgets()
         refreshApps()
         registerPackageReceiver()
+        initMediaSessionListener()
     }
 
     override fun onResume() {
         super.onResume()
         updateDeviceName()
         applyWallpaper()
+        applyClockAndWidgets()
         refreshApps()
+        refreshMediaSessions()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(packageReceiver)
+        activeController?.unregisterCallback(controllerCallback)
+        try {
+            mediaSessionManager?.removeOnActiveSessionsChangedListener(sessionsListener)
+        } catch (_: Exception) {
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -95,6 +164,171 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun setupIconButton(button: ImageButton, onClick: () -> Unit) {
+        button.setOnFocusChangeListener { _, hasFocus ->
+            button.setColorFilter(if (hasFocus) 0xFF0D1117.toInt() else Color.WHITE)
+        }
+        button.setOnClickListener { onClick() }
+    }
+
+    private fun setupMediaControls() {
+        setupIconButton(mediaPrevButton) {
+            activeController?.transportControls?.skipToPrevious()
+        }
+        setupIconButton(mediaPlayPauseButton) {
+            val state = activeController?.playbackState?.state
+            if (state == PlaybackState.STATE_PLAYING) {
+                activeController?.transportControls?.pause()
+            } else {
+                activeController?.transportControls?.play()
+            }
+        }
+        setupIconButton(mediaNextButton) {
+            activeController?.transportControls?.skipToNext()
+        }
+        mediaInfoArea.setOnClickListener {
+            val pkg = activeController?.packageName ?: return@setOnClickListener
+            val launch = packageManager.getLeanbackLaunchIntentForPackage(pkg)
+                ?: packageManager.getLaunchIntentForPackage(pkg)
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+            }
+        }
+    }
+
+    private fun initMediaSessionListener() {
+        if (!hasNotificationAccess()) return
+        try {
+            mediaSessionManager = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+            val listenerComponent = ComponentName(this, MediaNotificationListener::class.java)
+            mediaSessionManager?.addOnActiveSessionsChangedListener(sessionsListener, listenerComponent)
+            refreshMediaSessions()
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun hasNotificationAccess(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return enabled.contains(packageName)
+    }
+
+    private fun refreshMediaSessions() {
+        if (!widgetPrefs.isShowMedia() || !hasNotificationAccess()) {
+            mediaBar.visibility = View.GONE
+            return
+        }
+        if (mediaSessionManager == null) {
+            initMediaSessionListener()
+            return
+        }
+        try {
+            val listenerComponent = ComponentName(this, MediaNotificationListener::class.java)
+            val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
+            updateActiveMediaController(controllers)
+        } catch (_: SecurityException) {
+            mediaBar.visibility = View.GONE
+        }
+    }
+
+    private fun updateActiveMediaController(controllers: List<MediaController>?) {
+        activeController?.unregisterCallback(controllerCallback)
+        activeController = controllers?.firstOrNull { controller ->
+            val state = controller.playbackState?.state
+            state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_PAUSED
+        } ?: controllers?.firstOrNull()
+        activeController?.registerCallback(controllerCallback)
+        renderMediaBar()
+    }
+
+    private fun renderMediaBar() {
+        if (!widgetPrefs.isShowMedia()) {
+            mediaBar.visibility = View.GONE
+            return
+        }
+        val controller = activeController
+        val meta = controller?.metadata
+        val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        if (controller == null || title.isNullOrBlank()) {
+            mediaBar.visibility = View.GONE
+            return
+        }
+
+        val artist = meta.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: meta.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+            ?: ""
+        mediaTitleText.text = title
+        mediaArtistText.text = artist
+        mediaArtistText.visibility = if (artist.isBlank()) View.GONE else View.VISIBLE
+
+        val art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        if (art != null) {
+            mediaArtImage.setImageBitmap(art)
+        } else {
+            try {
+                mediaArtImage.setImageDrawable(packageManager.getApplicationIcon(controller.packageName))
+            } catch (_: Exception) {
+                mediaArtImage.setImageResource(R.drawable.ic_media_play)
+            }
+        }
+        mediaArtImage.clipToOutline = true
+
+        val isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+        mediaPlayPauseButton.setImageResource(
+            if (isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
+        )
+        mediaBar.visibility = View.VISIBLE
+    }
+
+    private fun applyClockAndWidgets() {
+        when (widgetPrefs.getClockStyle()) {
+            WidgetPreferences.CLOCK_HIDDEN -> clockView.visibility = View.GONE
+            WidgetPreferences.CLOCK_BOLD_LARGE -> {
+                clockView.visibility = View.VISIBLE
+                clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38f)
+                clockView.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                clockView.format12Hour = "h:mm"
+                clockView.format24Hour = "HH:mm"
+            }
+            WidgetPreferences.CLOCK_CLASSIC_DATE -> {
+                clockView.visibility = View.VISIBLE
+                clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                clockView.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                clockView.format12Hour = "h:mm a · MMM d"
+                clockView.format24Hour = "HH:mm · MMM d"
+            }
+            else -> {
+                clockView.visibility = View.VISIBLE
+                clockView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+                clockView.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                clockView.format12Hour = "h:mm a"
+                clockView.format24Hour = "HH:mm"
+            }
+        }
+
+        val parts = ArrayList<String>()
+        if (widgetPrefs.isShowDate()) {
+            parts.add(SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date()))
+        }
+        if (widgetPrefs.isShowStorage()) {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
+            parts.add(String.format(Locale.getDefault(), "%.1f GB free", freeGb))
+        }
+        val note = widgetPrefs.getCustomNote()
+        if (note.isNotBlank()) {
+            parts.add(note)
+        }
+
+        if (parts.isEmpty()) {
+            widgetsLineText.visibility = View.GONE
+        } else {
+            widgetsLineText.text = parts.joinToString("  •  ")
+            widgetsLineText.visibility = View.VISIBLE
+        }
     }
 
     private fun updateDeviceName() {
