@@ -18,7 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import java.util.concurrent.Executors
 
 /**
- * Revamped tvOS-style settings screen with Home Screen app manager, Wallpaper, and System Settings.
+ * Revamped tvOS-style settings screen with Home Screen Apps, Clock & Widgets, Wallpaper, and System Settings.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -30,6 +30,7 @@ class SettingsActivity : AppCompatActivity() {
     )
 
     private lateinit var wallpaperManager: WallpaperManager
+    private lateinit var widgetPrefs: WidgetPreferences
     private lateinit var repository: AppRepository
     private lateinit var recyclerView: RecyclerView
     private val ioExecutor = Executors.newSingleThreadExecutor()
@@ -57,6 +58,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         wallpaperManager = WallpaperManager(this)
+        widgetPrefs = WidgetPreferences(this)
         repository = AppRepository(this)
         recyclerView = findViewById(R.id.rvSettings)
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -88,6 +90,17 @@ class SettingsActivity : AppCompatActivity() {
             WallpaperManager.PRESET_OLED -> getString(R.string.theme_oled)
             else -> getString(R.string.theme_midnight)
         }
+        val clockLabel = when (widgetPrefs.getClockStyle()) {
+            WidgetPreferences.CLOCK_BOLD_LARGE -> getString(R.string.clock_bold_large)
+            WidgetPreferences.CLOCK_CLASSIC_DATE -> getString(R.string.clock_classic_date)
+            WidgetPreferences.CLOCK_HIDDEN -> getString(R.string.clock_hidden)
+            else -> getString(R.string.clock_minimal)
+        }
+        val mediaStatus = when {
+            !widgetPrefs.isShowMedia() -> getString(R.string.status_off)
+            !hasNotificationAccess() -> getString(R.string.status_needs_access)
+            else -> getString(R.string.status_on)
+        }
 
         val items = listOf(
             SettingItem(
@@ -96,6 +109,48 @@ class SettingsActivity : AppCompatActivity() {
                 trailing = getString(R.string.apps_count_badge, homeCount)
             ) {
                 startActivity(Intent(this, ManageAppsActivity::class.java))
+            },
+            SettingItem(
+                title = getString(R.string.clock_style_title),
+                summary = getString(R.string.clock_style_summary),
+                trailing = clockLabel
+            ) {
+                showClockStyleDialog()
+            },
+            SettingItem(
+                title = getString(R.string.widget_date_title),
+                summary = getString(R.string.widget_date_summary),
+                trailing = getString(if (widgetPrefs.isShowDate()) R.string.status_on else R.string.status_off)
+            ) {
+                widgetPrefs.setShowDate(!widgetPrefs.isShowDate())
+                refreshItems()
+            },
+            SettingItem(
+                title = getString(R.string.widget_media_title),
+                summary = getString(R.string.widget_media_summary),
+                trailing = mediaStatus
+            ) {
+                if (!hasNotificationAccess()) {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } else {
+                    widgetPrefs.setShowMedia(!widgetPrefs.isShowMedia())
+                    refreshItems()
+                }
+            },
+            SettingItem(
+                title = getString(R.string.widget_storage_title),
+                summary = getString(R.string.widget_storage_summary),
+                trailing = getString(if (widgetPrefs.isShowStorage()) R.string.status_on else R.string.status_off)
+            ) {
+                widgetPrefs.setShowStorage(!widgetPrefs.isShowStorage())
+                refreshItems()
+            },
+            SettingItem(
+                title = getString(R.string.widget_note_title),
+                summary = getString(R.string.widget_note_summary),
+                trailing = widgetPrefs.getCustomNote().ifBlank { getString(R.string.status_off) }
+            ) {
+                showCustomNoteDialog()
             },
             SettingItem(
                 title = getString(R.string.wp_pick_file),
@@ -141,6 +196,54 @@ class SettingsActivity : AppCompatActivity() {
         )
 
         recyclerView.adapter = SettingsAdapter(items)
+    }
+
+    private fun hasNotificationAccess(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return enabled.contains(packageName)
+    }
+
+    private fun showClockStyleDialog() {
+        val labels = arrayOf(
+            getString(R.string.clock_minimal),
+            getString(R.string.clock_bold_large),
+            getString(R.string.clock_classic_date),
+            getString(R.string.clock_hidden)
+        )
+        val styles = arrayOf(
+            WidgetPreferences.CLOCK_MINIMAL,
+            WidgetPreferences.CLOCK_BOLD_LARGE,
+            WidgetPreferences.CLOCK_CLASSIC_DATE,
+            WidgetPreferences.CLOCK_HIDDEN
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.clock_style_title)
+            .setItems(labels) { _, which ->
+                widgetPrefs.setClockStyle(styles[which])
+                refreshItems()
+            }
+            .show()
+    }
+
+    private fun showCustomNoteDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.widget_note_hint)
+            setText(widgetPrefs.getCustomNote())
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.widget_note_title)
+            .setView(input)
+            .setPositiveButton(R.string.wp_download_apply) { _, _ ->
+                widgetPrefs.setCustomNote(input.text.toString())
+                refreshItems()
+            }
+            .setNeutralButton(R.string.action_clear) { _, _ ->
+                widgetPrefs.setCustomNote("")
+                refreshItems()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showThemePickerDialog() {
