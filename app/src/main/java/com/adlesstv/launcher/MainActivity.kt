@@ -165,13 +165,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupIconButton(wifiButton) {
-            startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            safeStartActivity(
+                Intent(Settings.ACTION_WIFI_SETTINGS),
+                Intent(Settings.ACTION_SETTINGS)
+            )
         }
         setupIconButton(bluetoothButton) {
-            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            safeStartActivity(
+                Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
+                Intent().setComponent(
+                    ComponentName(
+                        "com.android.tv.settings",
+                        "com.android.tv.settings.accessories.AddAccessoryActivity"
+                    )
+                ),
+                Intent(Settings.ACTION_SETTINGS)
+            )
         }
         setupIconButton(settingsButton) {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
+            safeStartActivity(Intent(Settings.ACTION_SETTINGS))
         }
         settingsButton.setOnLongClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -237,6 +249,17 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.guide_message)
             .setPositiveButton(R.string.guide_got_it, null)
             .show()
+    }
+
+    private fun safeStartActivity(vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        Toast.makeText(this, R.string.error_open_settings, Toast.LENGTH_SHORT).show()
     }
 
     private fun setupIconButton(button: ImageButton, onClick: () -> Unit) {
