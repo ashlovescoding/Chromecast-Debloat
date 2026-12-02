@@ -508,7 +508,10 @@ class MainActivity : AppCompatActivity() {
                 when (which) {
                     setFileIdx -> pickAvatarLauncher.launch(arrayOf("image/*"))
                     setUrlIdx -> showAvatarUrlDialog()
-                    manageIdx -> startActivity(Intent(Settings.ACTION_SYNC_SETTINGS))
+                    manageIdx -> safeStartActivity(
+                        Intent(Settings.ACTION_SYNC_SETTINGS),
+                        Intent(Settings.ACTION_SETTINGS)
+                    )
                     else -> if (accounts.isNotEmpty()) {
                         prefs.edit().putString("active_google_account", accounts[which]).apply()
                         updateAccountButton()
@@ -640,7 +643,7 @@ class MainActivity : AppCompatActivity() {
                         val infoIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = Uri.parse("package:${app.packageName}")
                         }
-                        startActivity(infoIntent)
+                        safeStartActivity(infoIntent, Intent(Settings.ACTION_SETTINGS))
                     }
                 }
             }
