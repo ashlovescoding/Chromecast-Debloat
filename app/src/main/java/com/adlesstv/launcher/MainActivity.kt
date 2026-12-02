@@ -92,6 +92,9 @@ class MainActivity : AppCompatActivity() {
 
     private var mediaSessionManager: MediaSessionManager? = null
     private var activeController: MediaController? = null
+    private var lastMediaTrackKey: String? = null
+    private var lastMediaHasArt: Boolean = false
+    private var lastMediaIsPlaying: Boolean? = null
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
@@ -490,27 +493,39 @@ class MainActivity : AppCompatActivity() {
         val artist = meta.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: meta.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
             ?: ""
-        mediaTitleText.text = title
-        mediaArtistText.text = artist
-        mediaArtistText.visibility = if (artist.isBlank()) View.GONE else View.VISIBLE
+        mediaArtImage.clipToOutline = true
 
+        val trackKey = "${controller.packageName}|$title|$artist"
         val art = meta.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: meta.getBitmap(MediaMetadata.METADATA_KEY_ART)
-        if (art != null) {
+        val trackChanged = trackKey != lastMediaTrackKey
+
+        if (trackChanged) {
+            lastMediaTrackKey = trackKey
+            lastMediaHasArt = false
+            mediaTitleText.text = title
+            mediaArtistText.text = artist
+            mediaArtistText.visibility = if (artist.isBlank()) View.GONE else View.VISIBLE
+        }
+
+        if (art != null && (!lastMediaHasArt || trackChanged)) {
             mediaArtImage.setImageBitmap(art)
-        } else {
+            lastMediaHasArt = true
+        } else if (art == null && trackChanged && !lastMediaHasArt) {
             try {
                 mediaArtImage.setImageDrawable(packageManager.getApplicationIcon(controller.packageName))
             } catch (_: Exception) {
                 mediaArtImage.setImageResource(R.drawable.ic_media_play)
             }
         }
-        mediaArtImage.clipToOutline = true
 
         val isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
-        mediaPlayPauseButton.setImageResource(
-            if (isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
-        )
+        if (lastMediaIsPlaying != isPlaying) {
+            lastMediaIsPlaying = isPlaying
+            mediaPlayPauseButton.setImageResource(
+                if (isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
+            )
+        }
         mediaBar.visibility = View.VISIBLE
     }
 
