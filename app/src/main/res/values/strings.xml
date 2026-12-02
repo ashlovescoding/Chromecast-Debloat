@@ -73,6 +73,16 @@
     <string name="theme_ocean">Deep Ocean</string>
     <string name="theme_aurora">Aurora</string>
     <string name="theme_oled">Pure OLED Black</string>
+    <string name="theme_sunset">Sunset Ember</string>
+    <string name="theme_violet">Royal Violet</string>
+    <string name="theme_forest">Forest Pine</string>
+    <string name="theme_cyber">Cyber Neon</string>
+    <string name="theme_mocha">Warm Mocha</string>
+    <string name="theme_arctic">Arctic Slate</string>
+
+    <string name="pick_image_title">Select an Image</string>
+    <string name="no_images_found">No images found in Download, Pictures, or DCIM. Send a .jpg or .png using Downloader or Send files to TV first.</string>
+    <string name="storage_permission_needed">Allow storage access to browse images on your device</string>
 
     <string name="wp_url_hint">https://example.com/wallpaper.jpg</string>
     <string name="wp_download_apply">Apply</string>
