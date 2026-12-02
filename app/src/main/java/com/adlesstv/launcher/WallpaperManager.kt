@@ -38,14 +38,14 @@ class WallpaperManager(private val context: Context) {
         prefs.getString(KEY_PRESET, PRESET_MIDNIGHT) ?: PRESET_MIDNIGHT
 
     fun setPreset(preset: String) {
-        prefs.edit().putString(KEY_PRESET, preset).apply()
+        prefs.edit().putString(KEY_PRESET, preset).commit()
         SettingsBackup.save(context)
     }
 
     fun getDimAlpha(): Float = prefs.getFloat(KEY_DIM_ALPHA, 0.35f)
 
     fun setDimAlpha(alpha: Float) {
-        prefs.edit().putFloat(KEY_DIM_ALPHA, alpha.coerceIn(0f, 0.75f)).apply()
+        prefs.edit().putFloat(KEY_DIM_ALPHA, alpha.coerceIn(0f, 0.75f)).commit()
         SettingsBackup.save(context)
     }
 
