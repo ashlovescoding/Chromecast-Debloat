@@ -291,7 +291,13 @@ class MainActivity : AppCompatActivity() {
         val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
         val adapter = btManager?.adapter
         val bonded: List<BluetoothDevice> = try {
-            adapter?.bondedDevices?.sortedBy { it.name ?: it.address } ?: emptyList()
+            adapter?.bondedDevices
+                ?.filter { device ->
+                    val n = device.name?.lowercase() ?: ""
+                    !n.contains("remote") && !n.contains("chromecast")
+                }
+                ?.sortedBy { it.name ?: it.address }
+                ?: emptyList()
         } catch (_: SecurityException) {
             emptyList()
         }
