@@ -24,60 +24,202 @@
         android:clipToPadding="false"
         android:orientation="vertical"
         android:paddingStart="52dp"
-        android:paddingTop="32dp"
+        android:paddingTop="30dp"
         android:paddingEnd="52dp"
-        android:paddingBottom="34dp">
+        android:paddingBottom="32dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvDeviceName"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="-0.02"
-                android:shadowColor="#99000000"
-                android:shadowDx="0"
-                android:shadowDy="2"
-                android:shadowRadius="6"
-                android:textColor="#FFFFFFFF"
-                android:textSize="26sp" />
+                android:orientation="vertical">
 
-            <ImageButton
-                android:id="@+id/btnSettings"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginEnd="18dp"
-                android:background="@drawable/bg_button_selector"
-                android:contentDescription="@string/btn_settings"
-                android:focusable="true"
-                android:padding="9dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_settings_gear" />
+                <TextView
+                    android:id="@+id/tvDeviceName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="-0.02"
+                    android:shadowColor="#99000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="26sp" />
 
-            <TextClock
+                <TextView
+                    android:id="@+id/tvWidgetsLine"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="sans-serif"
+                    android:shadowColor="#99000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textColor="#CCFFFFFF"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-light"
-                android:format12Hour="h:mm a"
-                android:format24Hour="HH:mm"
-                android:shadowColor="#99000000"
-                android:shadowDx="0"
-                android:shadowDy="2"
-                android:shadowRadius="6"
-                android:textColor="#FFFFFFFF"
-                android:textSize="24sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btnWifi"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:contentDescription="@string/cd_wifi"
+                    android:focusable="true"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_wifi" />
+
+                <ImageButton
+                    android:id="@+id/btnBluetooth"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:contentDescription="@string/cd_bluetooth"
+                    android:focusable="true"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_bluetooth" />
+
+                <ImageButton
+                    android:id="@+id/btnSettings"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="18dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:contentDescription="@string/btn_settings"
+                    android:focusable="true"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_settings_gear" />
+
+                <TextClock
+                    android:id="@+id/tvClock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-light"
+                    android:format12Hour="h:mm a"
+                    android:format24Hour="HH:mm"
+                    android:shadowColor="#99000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="24sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <Space
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/mediaBar"
+            android:layout_width="wrap_content"
+            android:layout_height="64dp"
+            android:layout_gravity="start"
+            android:layout_marginStart="6dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_media_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivMediaArt"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:id="@+id/mediaInfoArea"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="18dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:maxWidth="280dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvMediaTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:maxWidth="260dp"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvMediaArtist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="260dp"
+                    android:textColor="#AAFFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnMediaPrev"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_button_selector"
+                android:contentDescription="@string/cd_media_prev"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_prev" />
+
+            <ImageButton
+                android:id="@+id/btnMediaPlayPause"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_button_selector"
+                android:contentDescription="@string/cd_media_play_pause"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_play" />
+
+            <ImageButton
+                android:id="@+id/btnMediaNext"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_button_selector"
+                android:contentDescription="@string/cd_media_next"
+                android:focusable="true"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_media_next" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvEmptyHint"
