@@ -39,8 +39,8 @@ A lightweight, ad-free custom Android TV / Google TV launcher built for the **Ch
    ```bash
    adb connect <CHROMECAST_IP>:<PORT>
    adb install app-debug.apk
-   adb shell cmd role add-role-holder android.app.role.HOME com.adlesstv.launcher
-   adb shell cmd notification allow_listener com.adlesstv.launcher/com.adlesstv.launcher.MediaNotificationListener
+   adb shell cmd role add-role-holder android.app.role.HOME com.chromecastdebloat.launcher
+   adb shell cmd notification allow_listener com.chromecastdebloat.launcher/com.chromecastdebloat.launcher.MediaNotificationListener
    ```
 4. Disable the stock Google TV launcher so the **Home** button opens **Chromecast Debloater** directly:
    ```bash
