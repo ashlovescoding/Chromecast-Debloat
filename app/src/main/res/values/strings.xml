@@ -16,6 +16,9 @@
     <string name="bt_connected">Connected</string>
     <string name="bt_paired">Paired</string>
     <string name="bt_none">No paired devices</string>
+    <string name="bt_connecting">Connecting to %1$s…</string>
+    <string name="bt_disconnecting">Disconnecting %1$s…</string>
+    <string name="bt_connect_failed">Could not toggle connection — try System Settings</string>
     <string name="cd_media_prev">Previous Track</string>
     <string name="cd_media_play_pause">Play or Pause</string>
     <string name="cd_media_next">Next Track</string>
