@@ -74,6 +74,20 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <TextView
+                    android:id="@+id/btnAccount"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_account_selector"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_account"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+
                 <ImageButton
                     android:id="@+id/btnWifi"
                     android:layout_width="40dp"
