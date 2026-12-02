@@ -1,21 +1,24 @@
 package com.adlesstv.launcher
 
+import android.content.ContentValues
 import android.content.Context
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /**
- * Mirrors launcher settings (pinned apps, home apps, theme, widgets) to Download/chromecast_debloater_backup.json
- * so preferences survive uninstall/reinstall.
+ * Mirrors launcher settings (pinned apps, home apps, theme, widgets) to Downloads
+ * via MediaStore (Android 10+) and File fallback so preferences survive reinstall.
  */
 object SettingsBackup {
 
     private const val PREFS_NAME = "adless_launcher_prefs"
     private const val BACKUP_FILENAME = "chromecast_debloater_backup.json"
 
-    private fun backupFile(): File {
+    private fun legacyBackupFile(): File {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         return File(downloads, BACKUP_FILENAME)
     }
@@ -38,9 +41,29 @@ object SettingsBackup {
                     }
                 }
             }
-            val file = backupFile()
-            file.parentFile?.mkdirs()
-            file.writeText(json.toString())
+            val payload = json.toString()
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val existingUri = findMediaStoreUri(context)
+                val targetUri = existingUri ?: resolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, BACKUP_FILENAME)
+                        put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    }
+                )
+                if (targetUri != null) {
+                    resolver.openOutputStream(targetUri, "wt")?.use { out ->
+                        out.write(payload.toByteArray(Charsets.UTF_8))
+                    }
+                }
+            } else {
+                val file = legacyBackupFile()
+                file.parentFile?.mkdirs()
+                file.writeText(payload)
+            }
         } catch (_: Exception) {
         }
     }
@@ -50,10 +73,8 @@ object SettingsBackup {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             if (prefs.getBoolean("home_initialized", false)) return
 
-            val file = backupFile()
-            if (!file.exists()) return
-
-            val json = JSONObject(file.readText())
+            val rawText = readBackupText(context) ?: return
+            val json = JSONObject(rawText)
             val editor = prefs.edit()
             val keys = json.keys()
             while (keys.hasNext()) {
@@ -82,4 +103,35 @@ object SettingsBackup {
         } catch (_: Exception) {
         }
     }
+
+    private fun readBackupText(context: Context): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            findMediaStoreUri(context)?.let { uri ->
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    return input.readBytes().toString(Charsets.UTF_8)
+                }
+            }
+        }
+        val file = legacyBackupFile()
+        return if (file.exists()) file.readText() else null
+    }
+
+    private fun findMediaStoreUri(context: Context) =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.contentResolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Downloads._ID),
+                "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+                arrayOf(BACKUP_FILENAME),
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    android.content.ContentUris.withAppendedId(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        id
+                    )
+                } else null
+            }
+        } else null
 }
