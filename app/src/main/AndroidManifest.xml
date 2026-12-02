@@ -25,6 +25,7 @@
 
     <application
         android:allowBackup="true"
+        android:hasFragileUserData="true"
         android:banner="@drawable/ic_launcher_banner"
         android:icon="@drawable/ic_launcher_banner"
         android:label="@string/app_name"
