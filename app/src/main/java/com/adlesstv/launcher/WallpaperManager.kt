@@ -26,6 +26,12 @@ class WallpaperManager(private val context: Context) {
         const val PRESET_OCEAN = "ocean"
         const val PRESET_AURORA = "aurora"
         const val PRESET_OLED = "oled"
+        const val PRESET_SUNSET = "sunset"
+        const val PRESET_VIOLET = "violet"
+        const val PRESET_FOREST = "forest"
+        const val PRESET_CYBER = "cyber"
+        const val PRESET_MOCHA = "mocha"
+        const val PRESET_ARCTIC = "arctic"
     }
 
     fun getActivePreset(): String =
@@ -33,12 +39,14 @@ class WallpaperManager(private val context: Context) {
 
     fun setPreset(preset: String) {
         prefs.edit().putString(KEY_PRESET, preset).apply()
+        SettingsBackup.save(context)
     }
 
     fun getDimAlpha(): Float = prefs.getFloat(KEY_DIM_ALPHA, 0.35f)
 
     fun setDimAlpha(alpha: Float) {
         prefs.edit().putFloat(KEY_DIM_ALPHA, alpha.coerceIn(0f, 0.75f)).apply()
+        SettingsBackup.save(context)
     }
 
     fun loadCustomBitmap(): Bitmap? {
