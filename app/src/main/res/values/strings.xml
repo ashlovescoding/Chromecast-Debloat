@@ -2,22 +2,46 @@
 <resources>
     <string name="app_name">Adless TV</string>
     <string name="btn_settings">Settings</string>
+    <string name="cd_wifi">Wi-Fi Settings</string>
+    <string name="cd_bluetooth">Bluetooth Settings</string>
+    <string name="cd_media_prev">Previous Track</string>
+    <string name="cd_media_play_pause">Play or Pause</string>
+    <string name="cd_media_next">Next Track</string>
     <string name="empty_home_hint">No apps on home screen — open Settings to add apps</string>
-    <string name="badge_pinned">PINNED</string>
     <string name="action_open">Open</string>
-    <string name="action_pin">Pin to Front</string>
-    <string name="action_unpin">Unpin</string>
+    <string name="action_pin">Move to Front</string>
+    <string name="action_unpin">Reset Order</string>
     <string name="action_remove_from_home">Remove from Home Screen</string>
     <string name="action_app_info">App Info</string>
+    <string name="action_clear">Clear</string>
     <string name="error_launch">Could not open %1$s</string>
 
-    <string name="settings_subtitle">Customize your home screen, wallpaper, and device settings</string>
+    <string name="settings_subtitle">Customize your home screen, widgets, wallpaper, and device settings</string>
     <string name="manage_apps_title">Add Apps to Home Screen</string>
     <string name="manage_apps_row_summary">Choose which TV and sideloaded apps appear in the bottom row</string>
     <string name="manage_apps_subtitle">Press OK on any app to add or remove it from your home screen</string>
     <string name="apps_count_badge">%1$d active</string>
     <string name="status_added">ON HOME</string>
+    <string name="status_on">ON</string>
     <string name="status_off">OFF</string>
+    <string name="status_needs_access">Grant Access</string>
+
+    <string name="clock_style_title">Widget: Clock Style</string>
+    <string name="clock_style_summary">Choose how the clock looks on your home screen</string>
+    <string name="clock_minimal">Minimal</string>
+    <string name="clock_bold_large">Bold Large</string>
+    <string name="clock_classic_date">Classic + Date</string>
+    <string name="clock_hidden">Hidden</string>
+
+    <string name="widget_date_title">Widget: Date Display</string>
+    <string name="widget_date_summary">Show today\'s day and date under your device name</string>
+    <string name="widget_media_title">Widget: Now Playing Bar</string>
+    <string name="widget_media_summary">Show Spotify or media playback controls above your apps</string>
+    <string name="widget_storage_title">Widget: Free Storage</string>
+    <string name="widget_storage_summary">Show available storage space under your device name</string>
+    <string name="widget_note_title">Widget: Custom Note</string>
+    <string name="widget_note_summary">Display a custom message or greeting on your home screen</string>
+    <string name="widget_note_hint">e.g. Living Room TV</string>
 
     <string name="wp_pick_file">Wallpaper: Choose Image from Device</string>
     <string name="wp_pick_file_summary">Pick a photo stored on your Chromecast or USB drive</string>
