@@ -5,6 +5,8 @@
     <string name="cd_account">Google Account</string>
     <string name="account_dialog_title">Google Accounts</string>
     <string name="account_none">No Google account visible (tap Manage Accounts)</string>
+    <string name="account_set_photo_file">Set Profile Picture (Device)</string>
+    <string name="account_set_photo_url">Set Profile Picture (URL)</string>
     <string name="account_manage">Add / Manage Google Accounts</string>
     <string name="cd_wifi">Wi-Fi Settings</string>
     <string name="cd_bluetooth">Bluetooth Settings</string>
