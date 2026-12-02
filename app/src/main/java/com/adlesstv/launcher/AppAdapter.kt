@@ -40,7 +40,6 @@ class AppAdapter(
         private val bannerImage: ImageView = itemView.findViewById(R.id.ivBanner)
         private val iconImage: ImageView = itemView.findViewById(R.id.ivIcon)
         private val labelText: TextView = itemView.findViewById(R.id.tvLabel)
-        private val badgeText: TextView = itemView.findViewById(R.id.tvBadge)
 
         init {
             tileContainer.clipToOutline = true
@@ -57,13 +56,6 @@ class AppAdapter(
                 iconImage.setImageDrawable(app.icon)
                 iconImage.visibility = View.VISIBLE
                 bannerImage.visibility = View.GONE
-            }
-
-            badgeText.visibility = if (app.isPinned) {
-                badgeText.text = itemView.context.getString(R.string.badge_pinned)
-                View.VISIBLE
-            } else {
-                View.GONE
             }
 
             updateFocusVisuals(itemView.hasFocus(), animate = false)
