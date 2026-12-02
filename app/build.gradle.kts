@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.adlesstv.launcher"
+    namespace = "com.chromecastdebloat.launcher"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.adlesstv.launcher"
+        applicationId = "com.chromecastdebloat.launcher"
         minSdk = 26
         targetSdk = 34
         versionCode = 3
