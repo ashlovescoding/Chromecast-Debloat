@@ -6,7 +6,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadata
@@ -19,22 +25,31 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
+import android.text.InputType
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * Ad-free tvOS-inspired Android TV / Google TV home launcher with bottom dock, widgets, and Now Playing bar.
@@ -49,7 +64,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var deviceNameText: TextView
     private lateinit var widgetsLineText: TextView
     private lateinit var emptyHintText: TextView
-    private lateinit var accountButton: TextView
+    private lateinit var accountButton: FrameLayout
+    private lateinit var accountAvatarImage: ImageView
+    private lateinit var accountInitialText: TextView
     private lateinit var clockView: TextClock
     private lateinit var wifiButton: ImageButton
     private lateinit var bluetoothButton: ImageButton
@@ -68,6 +85,30 @@ class MainActivity : AppCompatActivity() {
 
     private var mediaSessionManager: MediaSessionManager? = null
     private var activeController: MediaController? = null
+
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    private val pickAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            ioExecutor.execute {
+                val bytes = try {
+                    contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                } catch (_: Exception) {
+                    null
+                }
+                val ok = if (bytes != null) saveAccountAvatarBytes(bytes) else false
+                runOnUiThread {
+                    if (ok) {
+                        updateAccountButton()
+                    } else {
+                        Toast.makeText(this, R.string.wallpaper_error, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         updateActiveMediaController(controllers)
@@ -98,6 +139,8 @@ class MainActivity : AppCompatActivity() {
         widgetsLineText = findViewById(R.id.tvWidgetsLine)
         emptyHintText = findViewById(R.id.tvEmptyHint)
         accountButton = findViewById(R.id.btnAccount)
+        accountAvatarImage = findViewById(R.id.ivAccountAvatar)
+        accountInitialText = findViewById(R.id.tvAccountInitial)
         clockView = findViewById(R.id.tvClock)
         wifiButton = findViewById(R.id.btnWifi)
         bluetoothButton = findViewById(R.id.btnBluetooth)
@@ -115,7 +158,7 @@ class MainActivity : AppCompatActivity() {
         mediaNextButton = findViewById(R.id.btnMediaNext)
 
         accountButton.setOnFocusChangeListener { _, hasFocus ->
-            accountButton.setTextColor(if (hasFocus) 0xFF0D1117.toInt() else Color.WHITE)
+            accountInitialText.setTextColor(if (hasFocus) 0xFF0D1117.toInt() else Color.WHITE)
         }
         accountButton.setOnClickListener {
             showAccountSwitcherDialog()
@@ -165,6 +208,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         unregisterReceiver(packageReceiver)
         activeController?.unregisterCallback(controllerCallback)
+        ioExecutor.shutdownNow()
         try {
             mediaSessionManager?.removeOnActiveSessionsChangedListener(sessionsListener)
         } catch (_: Exception) {
@@ -353,34 +397,124 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateAccountButton() {
+    private fun getActiveAccountEmail(): String? {
         val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
         val accounts = getGoogleAccounts()
         val saved = prefs.getString("active_google_account", null)
-        val active = if (saved != null && saved in accounts) saved else accounts.firstOrNull()
-        val initial = active?.firstOrNull()?.uppercaseChar()?.toString() ?: "G"
-        accountButton.text = initial
+        return if (saved != null && saved in accounts) saved else accounts.firstOrNull()
+    }
+
+    private fun getAvatarFile(email: String?): File {
+        val key = (email ?: "default").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        return File(filesDir, "avatar_$key.png")
+    }
+
+    private fun saveAccountAvatarBytes(bytes: ByteArray): Boolean {
+        val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        val size = minOf(raw.width, raw.height, 256)
+        val scaled = Bitmap.createScaledBitmap(raw, size, size, true)
+        val circle = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(circle)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(scaled, 0f, 0f, paint)
+        val file = getAvatarFile(getActiveAccountEmail())
+        FileOutputStream(file).use { out ->
+            circle.compress(Bitmap.CompressFormat.PNG, 95, out)
+        }
+        raw.recycle()
+        scaled.recycle()
+        circle.recycle()
+        return true
+    }
+
+    private fun updateAccountButton() {
+        val active = getActiveAccountEmail()
+        val avatarFile = getAvatarFile(active)
+        if (avatarFile.exists()) {
+            val bmp = BitmapFactory.decodeFile(avatarFile.absolutePath)
+            if (bmp != null) {
+                accountAvatarImage.setImageBitmap(bmp)
+                accountAvatarImage.visibility = View.VISIBLE
+                accountInitialText.visibility = View.GONE
+                return
+            }
+        }
+        accountAvatarImage.visibility = View.GONE
+        accountInitialText.visibility = View.VISIBLE
+        accountInitialText.text = active?.firstOrNull()?.uppercaseChar()?.toString() ?: "G"
     }
 
     private fun showAccountSwitcherDialog() {
         val prefs = getSharedPreferences("adless_launcher_prefs", Context.MODE_PRIVATE)
         val accounts = getGoogleAccounts()
-        val options = if (accounts.isEmpty()) {
-            arrayOf(getString(R.string.account_none), getString(R.string.account_manage))
+        val items = ArrayList<String>()
+        if (accounts.isEmpty()) {
+            items.add(getString(R.string.account_none))
         } else {
-            (accounts + getString(R.string.account_manage)).toTypedArray()
+            items.addAll(accounts)
         }
+        val setFileIdx = items.size
+        items.add(getString(R.string.account_set_photo_file))
+        val setUrlIdx = items.size
+        items.add(getString(R.string.account_set_photo_url))
+        val manageIdx = items.size
+        items.add(getString(R.string.account_manage))
 
         AlertDialog.Builder(this)
             .setTitle(R.string.account_dialog_title)
-            .setItems(options) { _, which ->
-                if (which == options.lastIndex) {
-                    startActivity(Intent(Settings.ACTION_SYNC_SETTINGS))
-                } else if (accounts.isNotEmpty()) {
-                    prefs.edit().putString("active_google_account", accounts[which]).apply()
-                    updateAccountButton()
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    setFileIdx -> pickAvatarLauncher.launch(arrayOf("image/*"))
+                    setUrlIdx -> showAvatarUrlDialog()
+                    manageIdx -> startActivity(Intent(Settings.ACTION_SYNC_SETTINGS))
+                    else -> if (accounts.isNotEmpty()) {
+                        prefs.edit().putString("active_google_account", accounts[which]).apply()
+                        updateAccountButton()
+                    }
                 }
             }
+            .show()
+    }
+
+    private fun showAvatarUrlDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.wp_url_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.account_set_photo_url)
+            .setView(input)
+            .setPositiveButton(R.string.wp_download_apply) { _, _ ->
+                val urlStr = input.text.toString().trim()
+                if (urlStr.startsWith("http://") || urlStr.startsWith("https://")) {
+                    ioExecutor.execute {
+                        val bytes = try {
+                            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                                connectTimeout = 10_000
+                                readTimeout = 15_000
+                                instanceFollowRedirects = true
+                            }
+                            conn.inputStream.use { it.readBytes() }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val ok = if (bytes != null) saveAccountAvatarBytes(bytes) else false
+                        runOnUiThread {
+                            if (ok) {
+                                updateAccountButton()
+                            } else {
+                                Toast.makeText(this, R.string.wallpaper_error, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                } else {
+                    Toast.makeText(this, R.string.wallpaper_invalid_url, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
