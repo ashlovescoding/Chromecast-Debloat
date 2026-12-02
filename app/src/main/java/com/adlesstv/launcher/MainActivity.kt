@@ -1,11 +1,15 @@
 package com.adlesstv.launcher
 
+import android.Manifest
 import android.accounts.AccountManager
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -40,6 +44,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.io.File
@@ -184,16 +189,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         setupIconButton(bluetoothButton) {
-            safeStartActivity(
-                Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
-                Intent().setComponent(
-                    ComponentName(
-                        "com.android.tv.settings",
-                        "com.android.tv.settings.accessories.AddAccessoryActivity"
-                    )
-                ),
-                Intent(Settings.ACTION_SETTINGS)
-            )
+            showBluetoothDevicesDialog()
         }
         setupIconButton(settingsButton) {
             safeStartActivity(Intent(Settings.ACTION_SETTINGS))
@@ -272,6 +268,69 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.guide_title)
             .setMessage(R.string.guide_message)
             .setPositiveButton(R.string.guide_got_it, null)
+            .show()
+    }
+
+    private val requestBluetoothPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) showBluetoothDevicesDialog()
+    }
+
+    private fun showBluetoothDevicesDialog() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            return
+        }
+
+        val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+        val adapter = btManager?.adapter
+        val bonded: List<BluetoothDevice> = try {
+            adapter?.bondedDevices?.sortedBy { it.name ?: it.address } ?: emptyList()
+        } catch (_: SecurityException) {
+            emptyList()
+        }
+
+        val items = ArrayList<String>()
+        if (bonded.isEmpty()) {
+            items.add(getString(R.string.bt_none))
+        } else {
+            for (device in bonded) {
+                val isConnected = try {
+                    device.javaClass.getMethod("isConnected").invoke(device) as? Boolean ?: false
+                } catch (_: Exception) {
+                    false
+                }
+                val status = getString(if (isConnected) R.string.bt_connected else R.string.bt_paired)
+                val name = device.name ?: device.address
+                items.add("$name  ($status)")
+            }
+        }
+        val pairIdx = items.size
+        items.add(getString(R.string.bt_pair_new))
+        val settingsIdx = items.size
+        items.add(getString(R.string.bt_open_settings))
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.bt_dialog_title)
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    pairIdx -> safeStartActivity(
+                        Intent().setComponent(
+                            ComponentName(
+                                "com.android.tv.settings",
+                                "com.android.tv.settings.accessories.AddAccessoryActivity"
+                            )
+                        ),
+                        Intent(Settings.ACTION_SETTINGS)
+                    )
+                    settingsIdx -> safeStartActivity(Intent(Settings.ACTION_SETTINGS))
+                    else -> safeStartActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }
             .show()
     }
 
