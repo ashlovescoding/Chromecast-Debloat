@@ -114,16 +114,8 @@ class AppRepository(private val context: Context) {
     private fun ensureDefaultsInitialized() {
         if (prefs.getBoolean(KEY_HOME_INIT, false)) return
 
-        val pm = context.packageManager
-        val selfPackage = context.packageName
-        val tvIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        val defaults = queryActivities(pm, tvIntent)
-            .map { it.activityInfo.packageName }
-            .filter { it != selfPackage }
-            .toSet()
-
         prefs.edit()
-            .putStringSet(KEY_HOME_APPS, defaults)
+            .putStringSet(KEY_HOME_APPS, emptySet())
             .putBoolean(KEY_HOME_INIT, true)
             .apply()
     }
