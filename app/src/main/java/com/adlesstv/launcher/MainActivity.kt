@@ -2,8 +2,10 @@ package com.adlesstv.launcher
 
 import android.Manifest
 import android.accounts.AccountManager
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -328,10 +330,54 @@ class MainActivity : AppCompatActivity() {
                         Intent(Settings.ACTION_SETTINGS)
                     )
                     settingsIdx -> safeStartActivity(Intent(Settings.ACTION_SETTINGS))
-                    else -> safeStartActivity(Intent(Settings.ACTION_SETTINGS))
+                    else -> if (bonded.isNotEmpty() && which < bonded.size) {
+                        toggleBluetoothConnection(adapter, bonded[which])
+                    }
                 }
             }
             .show()
+    }
+
+    private fun toggleBluetoothConnection(adapter: BluetoothAdapter?, device: BluetoothDevice) {
+        if (adapter == null) return
+        val name = try {
+            device.name ?: device.address
+        } catch (_: SecurityException) {
+            device.address
+        }
+        val isConnected = try {
+            device.javaClass.getMethod("isConnected").invoke(device) as? Boolean ?: false
+        } catch (_: Exception) {
+            false
+        }
+
+        val actionMsg = getString(
+            if (isConnected) R.string.bt_disconnecting else R.string.bt_connecting,
+            name
+        )
+        Toast.makeText(this, actionMsg, Toast.LENGTH_SHORT).show()
+
+        adapter.getProfileProxy(this, object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                try {
+                    val methodName = if (isConnected) "disconnect" else "connect"
+                    proxy.javaClass.getMethod(methodName, BluetoothDevice::class.java)
+                        .invoke(proxy, device)
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@MainActivity,
+                            R.string.bt_connect_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } finally {
+                    adapter.closeProfileProxy(profile, proxy)
+                }
+            }
+
+            override fun onServiceDisconnected(profile: Int) {}
+        }, BluetoothProfile.A2DP)
     }
 
     private fun safeStartActivity(vararg intents: Intent) {
